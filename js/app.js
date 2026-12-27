@@ -271,59 +271,254 @@ window.Bento = window.Bento || {};
 
   function openScheduleModal(scheduleId) {
     var store = window.Bento.store;
+    var periodsMap = window.Bento.VLU_PERIODS;
+    var shiftsList = window.Bento.VLU_SHIFTS;
     var major = store.getActiveMajor();
     var courses = store.getCoursesForMajor(major.id);
     var existing = scheduleId ? (store.getState().schedules || []).find(function (s) { return s.id === scheduleId; }) : null;
 
-    var courseOpts = courses.map(function (c) {
-      var sel = existing ? (existing.courseId === c.id) : false;
-      return '<option value="' + c.id + '"' + (sel ? ' selected' : '') + '>' + store.escapeHtml(c.code + ' — ' + c.name) + '</option>';
-    }).join('') + '<option value="__custom__"' + (existing && !existing.courseId ? ' selected' : (!courses.length ? ' selected' : '')) + '>-- Tự nhập môn / lịch khác --</option>';
+    var startPeriod = existing && existing.startPeriod ? Number(existing.startPeriod) : 1;
+    var endPeriod = existing && existing.endPeriod ? Number(existing.endPeriod) : 3;
+    var isManualTime = existing ? !!existing.manualTime : false;
+    var selectedCourseId = existing ? (existing.courseId || '__custom__') : (courses.length ? courses[0].id : '__custom__');
+    var selectedDay = existing ? String(existing.day) : '1';
 
-    var dayOpts = [
-      { n: 1, l: 'Thứ 2' }, { n: 2, l: 'Thứ 3' }, { n: 3, l: 'Thứ 4' },
-      { n: 4, l: 'Thứ 5' }, { n: 5, l: 'Thứ 6' }, { n: 6, l: 'Thứ 7' }, { n: 7, l: 'Chủ nhật' }
-    ].map(function (d) {
-      var sel = existing ? (Number(existing.day) === d.n) : (d.n === 1);
-      return '<option value="' + d.n + '"' + (sel ? ' selected' : '') + '>' + d.l + '</option>';
+    var shiftBtnsHtml = shiftsList.map(function (sh) {
+      var isAct = !isManualTime && startPeriod === sh.start && endPeriod === sh.end;
+      return '<button type="button" class="shift-pill' + (isAct ? ' active' : '') + '" data-shift-start="' + sh.start + '" data-shift-end="' + sh.end + '">' +
+        sh.label + ' (' + sh.sub + ')' +
+      '</button>';
     }).join('');
 
     openModal(
       '<div class="modal-header"><h3 class="modal-title">' + (existing ? 'Chỉnh sửa lịch học' : 'Thêm lịch học mới') + '</h3><button type="button" class="icon-btn" id="modal-close-x">✕</button></div>' +
-      '<div class="form-group"><label class="form-label">Chọn môn học</label><select id="sch-course" class="form-select">' + courseOpts + '</select></div>' +
-      '<div id="sch-custom-wrap" style="display:none; grid-template-columns:1fr 2fr; gap:10px;">' +
-        '<div class="form-group"><label class="form-label">Mã môn</label><input id="sch-custom-code" class="form-input" type="text" placeholder="VD: SK101" value="' + store.escapeHtml(existing ? (existing.customCode || '') : '') + '" /></div>' +
-        '<div class="form-group"><label class="form-label">Tên buổi học</label><input id="sch-custom-name" class="form-input" type="text" placeholder="VD: Workshop kỹ năng..." value="' + store.escapeHtml(existing ? (existing.customName || '') : '') + '" /></div>' +
+
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+        '<span style="font-size:12px; color:var(--text-secondary);">Khung giờ chuẩn Đại học Văn Lang (Tiết 1–16)</span>' +
+        '<button type="button" id="sch-portal-toggle" class="text-action-btn">+ Dán nhanh từ web trường</button>' +
       '</div>' +
-      '<div class="form-group"><label class="form-label">Thứ trong tuần</label><select id="sch-day" class="form-select">' + dayOpts + '</select></div>' +
+
+      '<div id="sch-portal-box" class="portal-paste-box" hidden>' +
+        '<label class="form-label" for="sch-portal-input" style="margin-bottom:4px; display:block;">Dán ô lịch học từ cổng thông tin</label>' +
+        '<textarea id="sch-portal-input" class="form-textarea" style="min-height:58px; font-size:12px;" placeholder="VD: -Môn: Quản trị khủng hoảng, -Mã LHP: PR204, -Phòng: P.302, -Tiết: 7-9, -GV: Nguyễn Văn A"></textarea>' +
+      '</div>' +
+
+      '<div class="form-group"><label class="form-label">Chọn môn học</label><div id="sch-course-dd"></div></div>' +
+      '<div id="sch-custom-wrap" style="display:' + (selectedCourseId === '__custom__' ? 'grid' : 'none') + '; grid-template-columns:1fr 2fr; gap:10px;">' +
+        '<div class="form-group"><label class="form-label">Mã môn (tùy chọn)</label><input id="sch-custom-code" class="form-input" type="text" placeholder="VD: PR204" value="' + store.escapeHtml(existing ? (existing.customCode || '') : '') + '" /></div>' +
+        '<div class="form-group"><label class="form-label">Tên môn học</label><input id="sch-custom-name" class="form-input" type="text" placeholder="VD: Quản trị khủng hoảng..." value="' + store.escapeHtml(existing ? (existing.customName || '') : '') + '" /></div>' +
+      '</div>' +
+
+      '<div class="form-group"><label class="form-label">Thứ trong tuần</label><div id="sch-day-dd"></div></div>' +
+
+      '<div class="form-group">' +
+        '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">' +
+          '<label class="form-label" style="margin:0;">Chọn nhanh Ca học (VLU)</label>' +
+          '<span id="sch-time-preview" class="pill pill-accent"></span>' +
+        '</div>' +
+        '<div id="sch-shifts-row" class="shift-pills-row">' + shiftBtnsHtml + '</div>' +
+      '</div>' +
+
+      '<div id="sch-periods-row" style="display:' + (isManualTime ? 'none' : 'grid') + '; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Tiết bắt đầu</label><div id="sch-pstart-dd"></div></div>' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Tiết kết thúc</label><div id="sch-pend-dd"></div></div>' +
+      '</div>' +
+
+      '<div id="sch-manual-time-row" style="display:' + (isManualTime ? 'grid' : 'none') + '; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Giờ bắt đầu</label><input id="sch-start" class="form-input" type="time" value="' + store.escapeHtml(existing ? existing.startTime : '07:00') + '" /></div>' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Giờ kết thúc</label><input id="sch-end" class="form-input" type="time" value="' + store.escapeHtml(existing ? existing.endTime : '09:25') + '" /></div>' +
+      '</div>' +
+
+      '<div style="margin-bottom:12px;">' +
+        '<label class="tkb-toggle-label"><input id="sch-manual-toggle" type="checkbox"' + (isManualTime ? ' checked' : '') + ' /><span>Nhập giờ thủ công (trường khác)</span></label>' +
+      '</div>' +
+
       '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
-        '<div class="form-group"><label class="form-label">Giờ bắt đầu</label><input id="sch-start" class="form-input" type="time" value="' + store.escapeHtml(existing ? existing.startTime : '07:30') + '" /></div>' +
-        '<div class="form-group"><label class="form-label">Giờ kết thúc</label><input id="sch-end" class="form-input" type="time" value="' + store.escapeHtml(existing ? existing.endTime : '10:00') + '" /></div>' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Phòng học / Link online</label><input id="sch-room" class="form-input" type="text" placeholder="VD: P.302 hoặc Online" value="' + store.escapeHtml(existing ? (existing.room || '') : '') + '" /></div>' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Giảng viên / Ghi chú</label><input id="sch-note" class="form-input" type="text" placeholder="VD: GV. Nguyễn Văn A" value="' + store.escapeHtml(existing ? (existing.note || '') : '') + '" /></div>' +
       '</div>' +
-      '<div class="form-group"><label class="form-label">Phòng học / Link online</label><input id="sch-room" class="form-input" type="text" placeholder="VD: P.302 hoặc Online • Google Meet" value="' + store.escapeHtml(existing ? (existing.room || '') : '') + '" /></div>' +
-      '<div class="form-group"><label class="form-label">Ghi chú ngắn</label><input id="sch-note" class="form-input" type="text" placeholder="VD: Mang giáo trình / thuyết trình nhóm..." value="' + store.escapeHtml(existing ? (existing.note || '') : '') + '" /></div>' +
+
       '<div class="modal-footer"><button type="button" class="btn btn-secondary" id="modal-cancel">Hủy</button><button type="button" class="btn btn-primary" id="modal-save-sch">' + (existing ? 'Lưu thay đổi' : 'Thêm vào TKB') + '</button></div>'
     );
 
-    var courseSel = document.getElementById('sch-course');
     var customWrap = document.getElementById('sch-custom-wrap');
-    function syncCustomVisibility() {
-      customWrap.style.display = courseSel.value === '__custom__' ? 'grid' : 'none';
+    var periodsRow = document.getElementById('sch-periods-row');
+    var manualRow = document.getElementById('sch-manual-time-row');
+    var previewEl = document.getElementById('sch-time-preview');
+    var startInput = document.getElementById('sch-start');
+    var endInput = document.getElementById('sch-end');
+
+    function buildPeriodOptions(minP) {
+      var arr = [];
+      for (var p = minP; p <= 16; p++) {
+        var info = periodsMap[p];
+        arr.push({ value: String(p), label: 'Tiết ' + p + ' (' + info.start + '–' + info.end + ')' });
+      }
+      return arr;
     }
-    syncCustomVisibility();
-    courseSel.onchange = syncCustomVisibility;
+
+    function syncShiftPillsAndPreview() {
+      document.querySelectorAll('#sch-shifts-row .shift-pill').forEach(function (btn) {
+        var s = Number(btn.getAttribute('data-shift-start'));
+        var e = Number(btn.getAttribute('data-shift-end'));
+        btn.classList.toggle('active', !isManualTime && startPeriod === s && endPeriod === e);
+      });
+
+      if (isManualTime) {
+        previewEl.textContent = (startInput.value || '07:00') + ' – ' + (endInput.value || '09:25') + ' (Thủ công)';
+      } else {
+        var sInfo = periodsMap[startPeriod] || periodsMap[1];
+        var eInfo = periodsMap[endPeriod] || periodsMap[3];
+        var count = Math.max(1, endPeriod - startPeriod + 1);
+        startInput.value = sInfo.start;
+        endInput.value = eInfo.end;
+        previewEl.textContent = sInfo.start + ' – ' + eInfo.end + ' • ' + count + ' tiết';
+      }
+    }
+
+    // Custom Dropdowns
+    var courseOpts = courses.map(function (c) {
+      return { value: c.id, label: (c.code ? c.code + ' — ' : '') + c.name };
+    }).concat([{ value: '__custom__', label: '+ Tự nhập môn / lịch khác', accent: true }]);
+
+    var courseDd = window.Bento.ui.mountCustomDropdown(document.getElementById('sch-course-dd'), {
+      options: courseOpts,
+      value: selectedCourseId,
+      ariaLabel: 'Chọn môn học',
+      onChange: function (val) {
+        selectedCourseId = val;
+        customWrap.style.display = val === '__custom__' ? 'grid' : 'none';
+      }
+    });
+
+    var dayOpts = [
+      { value: '1', label: 'Thứ 2' }, { value: '2', label: 'Thứ 3' }, { value: '3', label: 'Thứ 4' },
+      { value: '4', label: 'Thứ 5' }, { value: '5', label: 'Thứ 6' }, { value: '6', label: 'Thứ 7' },
+      { value: '7', label: 'Chủ nhật' }
+    ];
+    window.Bento.ui.mountCustomDropdown(document.getElementById('sch-day-dd'), {
+      options: dayOpts,
+      value: selectedDay,
+      ariaLabel: 'Thứ trong tuần',
+      onChange: function (val) { selectedDay = val; }
+    });
+
+    var pEndDd = window.Bento.ui.mountCustomDropdown(document.getElementById('sch-pend-dd'), {
+      options: buildPeriodOptions(startPeriod),
+      value: String(endPeriod),
+      ariaLabel: 'Tiết kết thúc',
+      onChange: function (val) {
+        endPeriod = Number(val);
+        syncShiftPillsAndPreview();
+      }
+    });
+
+    var pStartDd = window.Bento.ui.mountCustomDropdown(document.getElementById('sch-pstart-dd'), {
+      options: buildPeriodOptions(1),
+      value: String(startPeriod),
+      ariaLabel: 'Tiết bắt đầu',
+      onChange: function (val) {
+        startPeriod = Number(val);
+        if (endPeriod < startPeriod) endPeriod = startPeriod;
+        pEndDd.setOptions(buildPeriodOptions(startPeriod), String(endPeriod));
+        syncShiftPillsAndPreview();
+      }
+    });
+
+    // Quick shift buttons
+    document.querySelectorAll('#sch-shifts-row .shift-pill').forEach(function (btn) {
+      btn.onclick = function () {
+        isManualTime = false;
+        document.getElementById('sch-manual-toggle').checked = false;
+        periodsRow.style.display = 'grid';
+        manualRow.style.display = 'none';
+        startPeriod = Number(btn.getAttribute('data-shift-start'));
+        endPeriod = Number(btn.getAttribute('data-shift-end'));
+        pStartDd.setValue(String(startPeriod));
+        pEndDd.setOptions(buildPeriodOptions(startPeriod), String(endPeriod));
+        syncShiftPillsAndPreview();
+      };
+    });
+
+    // Manual time toggle
+    document.getElementById('sch-manual-toggle').onchange = function (e) {
+      isManualTime = e.target.checked;
+      periodsRow.style.display = isManualTime ? 'none' : 'grid';
+      manualRow.style.display = isManualTime ? 'grid' : 'none';
+      syncShiftPillsAndPreview();
+    };
+    startInput.oninput = syncShiftPillsAndPreview;
+    endInput.oninput = syncShiftPillsAndPreview;
+    syncShiftPillsAndPreview();
+
+    // Portal quick paste parser
+    var portalBox = document.getElementById('sch-portal-box');
+    document.getElementById('sch-portal-toggle').onclick = function () {
+      portalBox.hidden = !portalBox.hidden;
+      if (!portalBox.hidden) document.getElementById('sch-portal-input').focus();
+    };
+    document.getElementById('sch-portal-input').oninput = function (e) {
+      var text = e.target.value || '';
+      if (!text.trim()) return;
+
+      var mMon = text.match(/(?:-|\b)Môn\s*:\s*([^,\n\-]+)/i);
+      var mCode = text.match(/(?:-|\b)(?:Mã\s*LHP|Mã\s*MH|Mã\s*môn)\s*:\s*([^,\n\-]+)/i);
+      var mRoom = text.match(/(?:-|\b)Phòng\s*:\s*([^,\n\-]+)/i);
+      var mTiet = text.match(/(?:-|\b)Tiết\s*:\s*(\d{1,2})(?:\s*[-–>to]+\s*(\d{1,2}))?/i);
+      var mGv = text.match(/(?:-|\b)(?:GV|Giảng\s*viên)\s*:\s*([^,\n\-]+)/i);
+
+      if (mRoom) document.getElementById('sch-room').value = mRoom[1].trim();
+      if (mGv) document.getElementById('sch-note').value = 'GV: ' + mGv[1].trim();
+
+      if (mCode || mMon) {
+        var parsedCode = mCode ? mCode[1].trim() : '';
+        var parsedName = mMon ? mMon[1].trim() : '';
+        var matchedCourse = courses.find(function (c) {
+          return (parsedCode && c.code && c.code.toLowerCase() === parsedCode.toLowerCase()) ||
+                 (parsedName && c.name.toLowerCase().indexOf(parsedName.toLowerCase()) !== -1);
+        });
+        if (matchedCourse) {
+          selectedCourseId = matchedCourse.id;
+          courseDd.setValue(matchedCourse.id);
+          customWrap.style.display = 'none';
+        } else {
+          selectedCourseId = '__custom__';
+          courseDd.setValue('__custom__');
+          customWrap.style.display = 'grid';
+          if (parsedCode) document.getElementById('sch-custom-code').value = parsedCode;
+          if (parsedName) document.getElementById('sch-custom-name').value = parsedName;
+        }
+      }
+
+      if (mTiet) {
+        var p1 = Math.min(16, Math.max(1, parseInt(mTiet[1], 10)));
+        var p2 = mTiet[2] ? Math.min(16, Math.max(p1, parseInt(mTiet[2], 10))) : p1;
+        isManualTime = false;
+        document.getElementById('sch-manual-toggle').checked = false;
+        periodsRow.style.display = 'grid';
+        manualRow.style.display = 'none';
+        startPeriod = p1;
+        endPeriod = p2;
+        pStartDd.setValue(String(p1));
+        pEndDd.setOptions(buildPeriodOptions(p1), String(p2));
+        syncShiftPillsAndPreview();
+      }
+    };
 
     document.getElementById('modal-close-x').onclick = closeModal;
     document.getElementById('modal-cancel').onclick = closeModal;
     document.getElementById('modal-save-sch').onclick = function () {
-      var isCustom = courseSel.value === '__custom__';
+      var isCustom = selectedCourseId === '__custom__';
       var payload = {
-        courseId: isCustom ? '' : courseSel.value,
+        courseId: isCustom ? '' : selectedCourseId,
         customCode: isCustom ? (document.getElementById('sch-custom-code').value.trim() || 'LỊCH') : '',
         customName: isCustom ? (document.getElementById('sch-custom-name').value.trim() || 'Buổi học') : '',
-        day: Number(document.getElementById('sch-day').value) || 1,
-        startTime: document.getElementById('sch-start').value || '07:30',
-        endTime: document.getElementById('sch-end').value || '10:00',
+        day: Number(selectedDay) || 1,
+        manualTime: isManualTime,
+        startPeriod: isManualTime ? null : startPeriod,
+        endPeriod: isManualTime ? null : endPeriod,
+        startTime: startInput.value || '07:00',
+        endTime: endInput.value || '09:25',
         room: document.getElementById('sch-room').value.trim(),
         note: document.getElementById('sch-note').value.trim()
       };
@@ -332,7 +527,7 @@ window.Bento = window.Bento || {};
         store.showToast('Đã cập nhật lịch học.');
       } else {
         store.addSchedule(payload);
-        store.showToast('Đã thêm lịch học vào Thời khóa biểu.');
+        store.showToast('Đã thêm lịch học vào Lịch học.');
       }
       closeModal();
     };

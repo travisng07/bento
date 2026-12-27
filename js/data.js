@@ -120,6 +120,34 @@ window.Bento = window.Bento || {};
 
   window.Bento.MAJOR_ICONS = ['📣', '⚖️', '💻', '📊', '🎨', '🧬', '🏛️', '📚'];
 
+  // Khung giờ chuẩn Đại học Văn Lang (dễ chỉnh sửa)
+  window.Bento.VLU_PERIODS = {
+    1:  { start: '07:00', end: '07:45', shift: 'Ca 1', session: 'Sáng' },
+    2:  { start: '07:50', end: '08:35', shift: 'Ca 1', session: 'Sáng' },
+    3:  { start: '08:40', end: '09:25', shift: 'Ca 1', session: 'Sáng' },
+    4:  { start: '09:35', end: '10:20', shift: 'Ca 2', session: 'Sáng' },
+    5:  { start: '10:25', end: '11:10', shift: 'Ca 2', session: 'Sáng' },
+    6:  { start: '11:15', end: '12:00', shift: 'Ca 2', session: 'Sáng' },
+    7:  { start: '13:00', end: '13:45', shift: 'Ca 3', session: 'Chiều' },
+    8:  { start: '13:50', end: '14:35', shift: 'Ca 3', session: 'Chiều' },
+    9:  { start: '14:40', end: '15:25', shift: 'Ca 3', session: 'Chiều' },
+    10: { start: '15:35', end: '16:20', shift: 'Ca 4', session: 'Chiều' },
+    11: { start: '16:25', end: '17:10', shift: 'Ca 4', session: 'Chiều' },
+    12: { start: '17:15', end: '18:00', shift: 'Ca 4', session: 'Chiều' },
+    13: { start: '18:05', end: '18:50', shift: 'Ca 5', session: 'Tối' },
+    14: { start: '18:50', end: '19:35', shift: 'Ca 5', session: 'Tối' },
+    15: { start: '19:35', end: '20:20', shift: 'Ca 5', session: 'Tối' },
+    16: { start: '20:25', end: '21:10', shift: 'Ca 5', session: 'Tối' }
+  };
+
+  window.Bento.VLU_SHIFTS = [
+    { id: 'ca1', label: 'Ca 1', sub: 'Sáng', start: 1, end: 3 },
+    { id: 'ca2', label: 'Ca 2', sub: 'Sáng', start: 4, end: 6 },
+    { id: 'ca3', label: 'Ca 3', sub: 'Chiều', start: 7, end: 9 },
+    { id: 'ca4', label: 'Ca 4', sub: 'Chiều', start: 10, end: 12 },
+    { id: 'ca5', label: 'Ca 5', sub: 'Tối', start: 13, end: 16 }
+  ];
+
   window.Bento.createDefaultData = function () {
     return {
       theme: 'light',

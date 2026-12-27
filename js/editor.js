@@ -588,6 +588,22 @@ window.Bento = window.Bento || {};
 
     return {
       getValue: function () { return currentVal; },
+      setValue: function (val) {
+        currentVal = val;
+        var opt = cfg.options.find(function (o) { return o.value === val; });
+        if (opt) labelSpan.textContent = opt.label;
+        renderMenu();
+      },
+      setOptions: function (newOptions, nextVal) {
+        cfg.options = newOptions;
+        if (nextVal !== undefined) currentVal = nextVal;
+        var opt = cfg.options.find(function (o) { return o.value === currentVal; }) || cfg.options[0];
+        if (opt) {
+          currentVal = opt.value;
+          labelSpan.textContent = opt.label;
+        }
+        renderMenu();
+      },
       updateOptionLabel: function (val, newLabel) {
         var target = cfg.options.find(function (o) { return o.value === val; });
         if (target) target.label = newLabel;

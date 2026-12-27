@@ -54,10 +54,13 @@ window.Bento = window.Bento || {};
       ? todayClasses.map(function (s) {
           var c = courses.find(function (item) { return item.id === s.courseId; });
           var label = c ? (c.code + ' — ' + c.name) : (s.customName || 'Lịch học');
+          var periodText = (s.startPeriod && s.endPeriod)
+            ? ('Tiết ' + s.startPeriod + (s.endPeriod !== s.startPeriod ? '–' + s.endPeriod : '') + ' • ')
+            : '';
           return '<div class="dash-item clickable" data-open-course-note="' + store.escapeHtml(s.courseId || '') + '" data-fallback-title="' + store.escapeHtml(label) + '">' +
             '<div class="dash-item-main">' +
               '<div class="dash-item-title">' + store.escapeHtml(label) + '</div>' +
-              '<div class="dash-item-meta">' + store.escapeHtml(s.startTime + ' – ' + s.endTime + (s.room ? ' • ' + s.room : '')) + '</div>' +
+              '<div class="dash-item-meta">' + store.escapeHtml(periodText + s.startTime + ' – ' + s.endTime + (s.room ? ' • ' + s.room : '')) + '</div>' +
             '</div>' +
             '<span class="pill pill-accent">Hôm nay</span>' +
           '</div>';
@@ -436,6 +439,9 @@ window.Bento = window.Bento || {};
           var code = c ? (c.code || '') : (item.customCode || 'LỊCH');
           var title = c ? c.name : (item.customName || 'Buổi học');
           var cardIdx = tkbStagger++;
+          var periodLabel = (item.startPeriod && item.endPeriod)
+            ? ('Tiết ' + item.startPeriod + (item.endPeriod !== item.startPeriod ? '–' + item.endPeriod : '') + ' • ')
+            : '';
           return '<div class="tkb-card" style="--stagger:' + cardIdx + ';" data-tkb-open="' + item.id + '" title="Nhấn để mở ghi chú môn học">' +
             '<div class="tkb-card-actions">' +
               '<button class="tkb-card-action-btn" data-tkb-edit="' + item.id + '" type="button" title="Sửa">✎</button>' +
@@ -444,7 +450,7 @@ window.Bento = window.Bento || {};
             (code ? '<div class="tkb-card-code">' + store.escapeHtml(code) + '</div>' : '') +
             '<div class="tkb-card-title">' + store.escapeHtml(title) + '</div>' +
             '<div class="tkb-card-meta">' +
-              '<span>' + store.escapeHtml((item.startTime || '') + ' – ' + (item.endTime || '')) + '</span>' +
+              '<span>' + store.escapeHtml(periodLabel + (item.startTime || '') + ' – ' + (item.endTime || '')) + '</span>' +
               (item.room ? '<span>' + store.escapeHtml(item.room) + '</span>' : '') +
             '</div>' +
           '</div>';

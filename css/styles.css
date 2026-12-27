@@ -1610,6 +1610,41 @@ button {
   border-color: var(--border-strong);
 }
 
+/* VLU Shift Pills & Portal Quick-Paste in Schedule Modal */
+.shift-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.shift-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 130ms ease;
+}
+.shift-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.shift-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+  font-weight: 600;
+}
+.portal-paste-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-main);
+  border: 1px dashed var(--border-strong);
+  margin-bottom: 12px;
+}
+
 /* ==========================================================================
    Upcoming Tasks
    ========================================================================== */
