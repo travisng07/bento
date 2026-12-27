@@ -406,9 +406,9 @@ window.Bento = window.Bento || {};
     }
 
     var sessions = [
-      { key: 'Sáng', sub: '06:00 – 12:00' },
-      { key: 'Chiều', sub: '12:00 – 18:00' },
-      { key: 'Tối', sub: '18:00 – 22:00' }
+      { key: 'Sáng', sub: '06:00 – 12:00', cls: 'tkb-session-morning' },
+      { key: 'Chiều', sub: '12:00 – 18:00', cls: 'tkb-session-afternoon' },
+      { key: 'Tối', sub: '18:00 – 22:00', cls: 'tkb-session-evening' }
     ];
 
     var gridCols = '88px repeat(' + days.length + ', minmax(115px, 1fr))';
@@ -420,13 +420,14 @@ window.Bento = window.Bento || {};
     var tkbStagger = 0;
     var rowsHtml = sessions.map(function (sess, sIdx) {
       var isLastRow = sIdx === sessions.length - 1;
-      var row = '<div class="tkb-session-label' + (isLastRow ? ' last-row' : '') + '">' +
+      var row = '<div class="tkb-session-label ' + sess.cls + (isLastRow ? ' last-row' : '') + '">' +
         '<span>' + sess.key + '</span>' +
         '<span class="tkb-session-sub">' + sess.sub + '</span>' +
       '</div>';
 
       days.forEach(function (d, dIdx) {
         var isToday = d.num === todayNum;
+        var isAltDay = (d.num === 2 || d.num === 4 || d.num === 6);
         var isLastCol = dIdx === days.length - 1;
         var cellItems = schedules.filter(function (item) {
           return Number(item.day) === d.num && store.getSessionFromTime(item.startTime) === sess.key;
@@ -444,7 +445,7 @@ window.Bento = window.Bento || {};
           var title = c ? c.name : (item.customName || 'Buổi học');
           var cardIdx = tkbStagger++;
           var periodLabel = (item.startPeriod && item.endPeriod)
-            ? ('Tiết ' + item.startPeriod + (item.endPeriod !== item.startPeriod ? '–' + item.endPeriod : '') + ' • ')
+            ? ('Tiết ' + item.startPeriod + (item.endPeriod !== item.startPeriod ? '–' + item.endPeriod : '') + ' · ')
             : '';
           return '<div class="tkb-card" style="--stagger:' + cardIdx + ';" data-tkb-open="' + item.id + '" title="Nhấn để mở ghi chú môn học">' +
             '<div class="tkb-card-actions">' +
@@ -453,13 +454,13 @@ window.Bento = window.Bento || {};
             '</div>' +
             '<div class="tkb-card-code">' + store.escapeHtml(line1) + '</div>' +
             '<div class="tkb-card-title">' + store.escapeHtml(title) + '</div>' +
-            '<div class="tkb-card-time">' + store.escapeHtml(periodLabel + (item.startTime || '') + ' – ' + (item.endTime || '')) + '</div>' +
+            '<div class="tkb-card-time">' + store.escapeHtml(periodLabel + (item.startTime || '') + '–' + (item.endTime || '')) + '</div>' +
             (item.room ? '<div class="tkb-card-room">' + store.escapeHtml(item.room) + '</div>' : '') +
             (item.note ? '<div class="tkb-card-note">' + store.escapeHtml(item.note) + '</div>' : '') +
           '</div>';
         }).join('');
 
-        row += '<div class="tkb-cell' + (isToday ? ' today' : '') + (isLastCol ? ' last-col' : '') + (isLastRow ? ' last-row' : '') + '">' + cardsHtml + '</div>';
+        row += '<div class="tkb-cell' + (isToday ? ' today' : '') + (!isToday && isAltDay ? ' alt-day' : '') + (isLastCol ? ' last-col' : '') + (isLastRow ? ' last-row' : '') + '">' + cardsHtml + '</div>';
       });
 
       return row;
