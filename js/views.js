@@ -436,7 +436,11 @@ window.Bento = window.Bento || {};
 
         var cardsHtml = cellItems.map(function (item) {
           var c = courses.find(function (course) { return course.id === item.courseId; });
-          var code = c ? (c.code || '') : (item.customCode || 'LỊCH');
+          var rawCode = c ? (c.code || '').trim() : (item.customCode || '').trim();
+          var shiftFallback = (item.startPeriod && window.Bento.VLU_PERIODS && window.Bento.VLU_PERIODS[item.startPeriod])
+            ? window.Bento.VLU_PERIODS[item.startPeriod].shift
+            : ('Buổi ' + store.getSessionFromTime(item.startTime));
+          var line1 = (rawCode && rawCode.toUpperCase() !== 'LỊCH') ? rawCode : shiftFallback;
           var title = c ? c.name : (item.customName || 'Buổi học');
           var cardIdx = tkbStagger++;
           var periodLabel = (item.startPeriod && item.endPeriod)
@@ -447,12 +451,11 @@ window.Bento = window.Bento || {};
               '<button class="tkb-card-action-btn" data-tkb-edit="' + item.id + '" type="button" title="Sửa">✎</button>' +
               '<button class="tkb-card-action-btn" data-tkb-del="' + item.id + '" type="button" title="Xóa">✕</button>' +
             '</div>' +
-            (code ? '<div class="tkb-card-code">' + store.escapeHtml(code) + '</div>' : '') +
+            '<div class="tkb-card-code">' + store.escapeHtml(line1) + '</div>' +
             '<div class="tkb-card-title">' + store.escapeHtml(title) + '</div>' +
-            '<div class="tkb-card-meta">' +
-              '<span>' + store.escapeHtml(periodLabel + (item.startTime || '') + ' – ' + (item.endTime || '')) + '</span>' +
-              (item.room ? '<span>' + store.escapeHtml(item.room) + '</span>' : '') +
-            '</div>' +
+            '<div class="tkb-card-time">' + store.escapeHtml(periodLabel + (item.startTime || '') + ' – ' + (item.endTime || '')) + '</div>' +
+            (item.room ? '<div class="tkb-card-room">' + store.escapeHtml(item.room) + '</div>' : '') +
+            (item.note ? '<div class="tkb-card-note">' + store.escapeHtml(item.note) + '</div>' : '') +
           '</div>';
         }).join('');
 
