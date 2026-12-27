@@ -2137,3 +2137,72 @@ button {
     scroll-behavior: auto !important;
   }
 }
+/* ==========================================================================
+   Enhanced Custom Popup & Status Select (Notion × Japanese Minimalist)
+   ========================================================================== */
+.bento-select-wrap.is-status-select .bento-select-trigger.status-trigger {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 5px;
+  min-width: 132px;
+  justify-content: space-between;
+}
+
+.bento-select-trigger[data-status="Chưa học"] {
+  background: var(--status-todo-bg);
+  color: var(--status-todo-fg);
+  border-color: transparent;
+}
+.bento-select-trigger[data-status="Đang học"] {
+  background: var(--status-active-bg);
+  color: var(--status-active-fg);
+  border-color: transparent;
+}
+.bento-select-trigger[data-status="Đã hoàn thành"] {
+  background: var(--status-done-bg);
+  color: var(--status-done-fg);
+  border-color: transparent;
+}
+.bento-select-trigger[data-status="Cần cải thiện"] {
+  background: var(--status-urgent-bg);
+  color: var(--status-urgent-fg);
+  border-color: transparent;
+}
+
+.bento-select-menu {
+  min-width: 168px;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.bento-select-option {
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+
+.bento-select-option:hover {
+  background: var(--bg-hover);
+}
+
+.bento-select-option.selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Status dot indicator inside popup menu */
+.bento-select-option[data-status]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: currentColor;
+  opacity: 0.7;
+}
+.bento-select-option[data-status="Chưa học"]::before { color: var(--status-todo-fg); }
+.bento-select-option[data-status="Đang học"]::before { color: var(--status-active-fg); }
+.bento-select-option[data-status="Đã hoàn thành"]::before { color: var(--status-done-fg); }
+.bento-select-option[data-status="Cần cải thiện"]::before { color: var(--status-urgent-fg); }

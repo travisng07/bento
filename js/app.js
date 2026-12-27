@@ -935,3 +935,125 @@ window.Bento = window.Bento || {};
     closeCmdPalette: closeCmdPalette
   };
 })();
+/* ==========================================================================
+   Auto-Upgrade ALL Native <select> to Notion × Japanese Minimalist Popups
+   ========================================================================== */
+(function () {
+  const CHEVRON_SVG = `<svg class="bento-select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+
+  function closeAllBentoSelects(except) {
+    document.querySelectorAll('.bento-select-wrap.is-open').forEach(wrap => {
+      if (wrap !== except) {
+        wrap.classList.remove('is-open');
+        const btn = wrap.querySelector('.bento-select-trigger');
+        const menu = wrap.querySelector('.bento-select-menu');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (menu) menu.hidden = true;
+      }
+    });
+  }
+
+  function enhanceSelect(selectEl) {
+    if (!selectEl || selectEl.dataset.bentoEnhanced === '1') return;
+    if (selectEl.multiple || selectEl.size > 1) return;
+
+    selectEl.dataset.bentoEnhanced = '1';
+    const isStatus = selectEl.classList.contains('course-status-select');
+    const isPill = selectEl.classList.contains('editor-course-select');
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bento-select-wrap' + (isStatus ? ' is-status-select' : '');
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'bento-select-trigger' + (isPill ? ' pill-trigger' : '') + (isStatus ? ' status-trigger' : '');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'bento-select-trigger-label';
+    trigger.appendChild(labelSpan);
+    trigger.insertAdjacentHTML('beforeend', CHEVRON_SVG);
+
+    const menu = document.createElement('div');
+    menu.className = 'bento-select-menu';
+    menu.hidden = true;
+
+    function syncUI() {
+      const selectedOpt = selectEl.options[selectEl.selectedIndex];
+      const text = selectedOpt ? selectedOpt.textContent : '';
+      labelSpan.textContent = text;
+
+      if (isStatus) {
+        trigger.dataset.status = selectEl.value;
+      }
+
+      menu.innerHTML = '';
+      Array.from(selectEl.options).forEach((opt, idx) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'bento-select-option' + (idx === selectEl.selectedIndex ? ' selected' : '');
+        if (isStatus) item.dataset.status = opt.value;
+
+        const optLabel = document.createElement('span');
+        optLabel.className = 'bento-select-option-label';
+        optLabel.textContent = opt.textContent;
+        item.appendChild(optLabel);
+
+        if (idx === selectEl.selectedIndex) {
+          item.insertAdjacentHTML('beforeend', '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>');
+        }
+
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectEl.selectedIndex = idx;
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          syncUI();
+          closeAllBentoSelects();
+        });
+        menu.appendChild(item);
+      });
+    }
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      closeAllBentoSelects(wrap);
+      menu.hidden = !willOpen;
+      wrap.classList.toggle('is-open', willOpen);
+      trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) syncUI();
+    });
+
+    selectEl.addEventListener('change', syncUI);
+
+    // Hide native select visually while keeping form logic working
+    selectEl.style.display = 'none';
+    selectEl.parentNode.insertBefore(wrap, selectEl);
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+    wrap.appendChild(selectEl);
+
+    syncUI();
+  }
+
+  function scanSelects() {
+    document.querySelectorAll('select:not([data-bento-enhanced="1"])').forEach(enhanceSelect);
+  }
+
+  document.addEventListener('click', () => closeAllBentoSelects());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllBentoSelects();
+  });
+
+  // Auto-enhance dynamically rendered selects (when switching views or opening modals)
+  const observer = new MutationObserver(() => scanSelects());
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      scanSelects();
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  } else {
+    scanSelects();
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
