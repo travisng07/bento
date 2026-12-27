@@ -2276,11 +2276,3 @@ button {
   background: var(--accent);
   opacity: 1;
 }
-/* Cân thẳng mép dưới cho 2 card hàng trên (Tiến độ học kỳ & Môn đang học) */
-.bento-grid > .bento-card:nth-child(1),
-.bento-grid > .bento-card:nth-child(2) {
-  min-height: 128px;
-}
-
-/* Chữ tên ngành ở Sidebar nằm gọn 1 dòng hơn */
-:root { --sidebar-w: 256px; }

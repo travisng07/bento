@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bento — Không gian học tập tối giản</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    html, body {
+      height: auto;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    .landing-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-main);
+      color: var(--text-primary);
+    }
+
+    /* Minimal Top Header */
+    .landing-nav {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .landing-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Hero Section */
+    .landing-hero {
+      flex: 1;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 64px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .landing-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+    .landing-eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .landing-title {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.16;
+      color: var(--text-primary);
+      max-width: 680px;
+    }
+
+    .landing-subtitle {
+      margin: 18px 0 32px;
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      max-width: 540px;
+    }
+
+    .landing-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 56px;
+    }
+    .landing-cta-primary {
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* 3 Bento Feature Cards */
+    .landing-features {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      text-align: left;
+    }
+    .landing-feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+    .landing-feature-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .landing-feature-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .landing-feature-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .landing-feature-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    /* Minimal Footer */
+    .landing-footer {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .landing-hero {
+        padding: 40px 20px 44px;
+      }
+      .landing-features {
+        grid-template-columns: 1fr;
+      }
+      .landing-footer {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="landing-shell">
+    <!-- Top Header -->
+    <header class="landing-nav">
+      <a href="landing.html" class="brand-logo" style="text-decoration: none;">
+        <div class="bento-mark" aria-hidden="true">
+          <span></span><span></span>
+          <span></span><span></span>
+        </div>
+        <span class="brand-wordmark">Bento</span>
+      </a>
+
+      <div class="landing-nav-actions">
+        <button id="landing-theme-btn" class="icon-btn" type="button" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện">
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a href="index.html" class="btn btn-secondary btn-sm enter-app-link" style="text-decoration: none;">
+          Vào app →
+        </a>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <main class="landing-hero">
+      <div class="landing-eyebrow">
+        <span class="landing-eyebrow-dot"></span>
+        <span>Dành cho sinh viên • Tối giản kiểu Nhật</span>
+      </div>
+
+      <h1 class="landing-title">Học tập gọn gàng như một hộp Bento.</h1>
+
+      <p class="landing-subtitle">
+        Quản lý thời khóa biểu, môn học, ghi chú kiểu Notion và deadline — đồng bộ tại một nơi duy nhất, mở lên dùng ngay không cần đăng nhập.
+      </p>
+
+      <div class="landing-cta-row">
+        <a href="index.html" class="btn btn-primary landing-cta-primary enter-app-link" style="text-decoration: none;">
+          Bắt đầu ngay →
+        </a>
+      </div>
+
+      <!-- 3 Bento Features -->
+      <section class="landing-features" aria-label="Tính năng nổi bật">
+        <article class="landing-feature-card">
+          <div class="landing-feature-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </div>
+          <h2 class="landing-feature-title">Đồng bộ 1 chạm</h2>
+          <p class="landing-feature-desc">
+            Thêm hoặc sửa lịch học là tự động cập nhật sang Môn học, Ghi chú, Nhiệm vụ và Tổng quan theo thời gian thực.
+          </p>
+        </article>
+
+        <article class="landing-feature-card">
+          <div class="landing-feature-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </div>
+          <h2 class="landing-feature-title">Ghi chú kiểu Notion</h2>
+          <p class="landing-feature-desc">
+            Soạn thảo theo từng block, chèn checklist, trích dẫn, callout và các mẫu template phân tích môn học siêu nhanh.
+          </p>
+        </article>
+
+        <article class="landing-feature-card">
+          <div class="landing-feature-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <h2 class="landing-feature-title">Riêng tư &amp; Nhẹ</h2>
+          <p class="landing-feature-desc">
+            Dữ liệu lưu trực tiếp trên trình duyệt của bạn (Local Storage), không cần tài khoản và hỗ trợ Export/Import JSON dễ dàng.
+          </p>
+        </article>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="landing-footer">
+      <span>Made by Gừng • Washi Light &amp; Sumi Dark Mode</span>
+      <span>Bento Study Workspace</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const THEME_KEY = 'bento_theme';
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+
+      const themeBtn = document.getElementById('landing-theme-btn');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          if (isDark) {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem(THEME_KEY, 'light');
+          } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem(THEME_KEY, 'dark');
+          }
+        });
+      }
+
+      document.querySelectorAll('.enter-app-link').forEach(link => {
+        link.addEventListener('click', () => {
+          localStorage.setItem('bento_visited', '1');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
