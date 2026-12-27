@@ -161,6 +161,55 @@ window.Bento = window.Bento || {};
     };
   }
 
+  function getCourseStats(courseId) {
+    var schedules = (state.schedules || []).filter(function (s) { return s.courseId === courseId; });
+    var notes = state.notes.filter(function (n) { return n.courseId === courseId; });
+    var pendingTasks = state.tasks.filter(function (t) { return t.courseId === courseId && !t.done; });
+    return {
+      schedules: schedules,
+      notesCount: notes.length,
+      pendingTasksCount: pendingTasks.length
+    };
+  }
+
+  /* Single Source of Truth: tự động tìm hoặc tạo môn học từ Lịch học */
+  function syncCourseFromSchedule(schPayload, majorId) {
+    if (schPayload.courseId) {
+      var existingById = state.courses.find(function (c) { return c.id === schPayload.courseId; });
+      if (existingById) return existingById;
+    }
+
+    var rawName = (schPayload.customName || '').trim();
+    var rawCode = (schPayload.customCode || '').trim();
+    if (rawCode.toUpperCase() === 'LỊCH') rawCode = '';
+
+    if (!rawName && !rawCode) return null;
+
+    var majorCourses = getCoursesForMajor(majorId);
+    var matched = majorCourses.find(function (c) {
+      var codeMatch = rawCode && c.code && c.code.trim().toLowerCase() === rawCode.toLowerCase();
+      var nameMatch = rawName && c.name && c.name.trim().toLowerCase() === rawName.toLowerCase();
+      return codeMatch || nameMatch;
+    });
+
+    if (matched) {
+      return matched;
+    }
+
+    var created = {
+      id: uid('c'),
+      majorId: majorId,
+      code: rawCode,
+      name: rawName || rawCode || 'Môn học mới',
+      semester: 'HK1 2026-2027',
+      credits: 3,
+      status: 'Đang học',
+      grade: 'Đang cập nhật'
+    };
+    state.courses.push(created);
+    return created;
+  }
+
   function daysUntil(dateStr) {
     if (!dateStr) return null;
     var now = new Date();
@@ -221,6 +270,7 @@ window.Bento = window.Bento || {};
     getTodayDayNumber: getTodayDayNumber,
     getSessionFromTime: getSessionFromTime,
     getCourseProgress: getCourseProgress,
+    getCourseStats: getCourseStats,
     daysUntil: daysUntil,
     formatCountdown: formatCountdown,
     showToast: showToast,
@@ -260,7 +310,7 @@ window.Bento = window.Bento || {};
       var note = {
         id: uid('note'),
         majorId: majorId,
-        courseId: opts.courseId || (courses[0] ? courses[0].id : ''),
+        courseId: typeof opts.courseId === 'string' ? opts.courseId : (courses[0] ? courses[0].id : ''),
         title: opts.title || 'Ghi chú mới',
         createdAt: todayIso(),
         updatedAt: todayIso(),
@@ -306,7 +356,7 @@ window.Bento = window.Bento || {};
       if (status === 'Đã hoàn thành') {
         showToast('Đã hoàn thành môn "' + c.name + '"! Tiến độ học kỳ đã cập nhật.');
       } else {
-        showToast('Đã cập nhật trạng thái môn ' + c.code + '.');
+        showToast('Đã cập nhật trạng thái môn ' + (c.code || c.name) + '.');
       }
     },
     updateCourse: function (courseId, patch, toastMsg) {
@@ -316,8 +366,16 @@ window.Bento = window.Bento || {};
       notify('courses');
       if (toastMsg) showToast(toastMsg);
     },
-    deleteCourse: function (courseId) {
+    deleteCourse: function (courseId, deleteSchedules) {
       state.courses = state.courses.filter(function (c) { return c.id !== courseId; });
+      // Giữ lại ghi chú/nhiệm vụ nhưng gỡ liên kết courseId để không lỗi mồ côi
+      state.notes.forEach(function (n) { if (n.courseId === courseId) n.courseId = ''; });
+      state.tasks.forEach(function (t) { if (t.courseId === courseId) t.courseId = ''; });
+      if (deleteSchedules) {
+        state.schedules = (state.schedules || []).filter(function (s) { return s.courseId !== courseId; });
+      } else {
+        (state.schedules || []).forEach(function (s) { if (s.courseId === courseId) s.courseId = ''; });
+      }
       notify('courses');
     },
     addTask: function (task) {
@@ -360,20 +418,34 @@ window.Bento = window.Bento || {};
       return item;
     },
     addSchedule: function (sch) {
+      var majorId = sch.majorId || state.activeMajorId;
+      var syncedCourse = syncCourseFromSchedule(sch, majorId);
       var item = Object.assign({
         id: uid('sch'),
-        majorId: state.activeMajorId
+        majorId: majorId
       }, sch);
+      if (syncedCourse) {
+        item.courseId = syncedCourse.id;
+        item.customCode = '';
+        item.customName = '';
+      }
       if (!Array.isArray(state.schedules)) state.schedules = [];
       state.schedules.push(item);
       notify('schedule');
-      return item;
+      return { schedule: item, syncedCourse: syncedCourse };
     },
     updateSchedule: function (id, patch) {
       var s = (state.schedules || []).find(function (item) { return item.id === id; });
-      if (!s) return;
+      if (!s) return null;
+      var syncedCourse = syncCourseFromSchedule(patch, s.majorId || state.activeMajorId);
       Object.assign(s, patch);
+      if (syncedCourse) {
+        s.courseId = syncedCourse.id;
+        s.customCode = '';
+        s.customName = '';
+      }
       notify('schedule');
+      return { schedule: s, syncedCourse: syncedCourse };
     },
     deleteSchedule: function (id) {
       state.schedules = (state.schedules || []).filter(function (item) { return item.id !== id; });

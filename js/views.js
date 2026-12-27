@@ -30,7 +30,7 @@ window.Bento = window.Bento || {};
   }
 
   /* ========================================================================
-     1. DASHBOARD (Bento Grid)
+     1. DASHBOARD (Tổng quan)
      ======================================================================== */
   function renderDashboard(container) {
     var store = window.Bento.store;
@@ -53,7 +53,7 @@ window.Bento = window.Bento || {};
     var todayClassesHtml = todayClasses.length
       ? todayClasses.map(function (s) {
           var c = courses.find(function (item) { return item.id === s.courseId; });
-          var label = c ? (c.code + ' — ' + c.name) : (s.customName || 'Lịch học');
+          var label = c ? ((c.code ? c.code + ' — ' : '') + c.name) : (s.customName || 'Lịch học');
           var periodText = (s.startPeriod && s.endPeriod)
             ? ('Tiết ' + s.startPeriod + (s.endPeriod !== s.startPeriod ? '–' + s.endPeriod : '') + ' • ')
             : '';
@@ -69,15 +69,16 @@ window.Bento = window.Bento || {};
 
     var activeCoursesHtml = activeCourses.length
       ? activeCourses.slice(0, 4).map(function (c) {
+          var st = store.getCourseStats(c.id);
           return '<div class="dash-item clickable" data-go-courses="1">' +
             '<div class="dash-item-main">' +
               '<div class="dash-item-title">' + store.escapeHtml(c.name) + '</div>' +
-              '<div class="dash-item-meta">' + store.escapeHtml(c.code + ' • ' + c.credits + ' tín chỉ • ' + c.semester) + '</div>' +
+              '<div class="dash-item-meta">' + store.escapeHtml((c.code ? c.code + ' • ' : '') + c.credits + ' TC • ' + st.notesCount + ' note • ' + st.pendingTasksCount + ' việc') + '</div>' +
             '</div>' +
             '<span class="pill pill-active">Đang học</span>' +
           '</div>';
         }).join('')
-      : '<p style="color:var(--text-secondary); font-size:13px; margin:0;">Chưa có môn đang học. Thêm môn mới trong Course Tracker.</p>';
+      : '<p style="color:var(--text-secondary); font-size:13px; margin:0;">Chưa có môn đang học. Thêm môn mới trong Môn học hoặc Lịch học.</p>';
 
     var upcomingHtml = tasks.length
       ? tasks.slice(0, 4).map(function (t) {
@@ -86,7 +87,7 @@ window.Bento = window.Bento || {};
           return '<div class="dash-item clickable" data-go-tasks="1">' +
             '<div class="dash-item-main">' +
               '<div class="dash-item-title">' + store.escapeHtml(t.title) + '</div>' +
-              '<div class="dash-item-meta">' + store.escapeHtml((course ? course.code + ' • ' : '') + t.category) + '</div>' +
+              '<div class="dash-item-meta">' + store.escapeHtml((course && course.code ? course.code + ' • ' : '') + t.category) + '</div>' +
             '</div>' +
             '<span class="pill pill-' + cd.tone + '">' + store.escapeHtml(cd.text) + '</span>' +
           '</div>';
@@ -99,7 +100,7 @@ window.Bento = window.Bento || {};
           return '<div class="dash-item clickable" data-open-note="' + n.id + '">' +
             '<div class="dash-item-main">' +
               '<div class="dash-item-title">' + store.escapeHtml(n.title || 'Không tiêu đề') + '</div>' +
-              '<div class="dash-item-meta">' + store.escapeHtml((course ? course.code + ' • ' : '') + 'Cập nhật ' + n.updatedAt) + '</div>' +
+              '<div class="dash-item-meta">' + store.escapeHtml((course && course.code ? course.code + ' • ' : '') + 'Cập nhật ' + n.updatedAt) + '</div>' +
             '</div>' +
             '<span class="pill pill-todo">Mở</span>' +
           '</div>';
@@ -119,7 +120,7 @@ window.Bento = window.Bento || {};
         renderEmptyState(
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/></svg>',
           'Ngành học "' + major.name + '" chưa có dữ liệu',
-          'Hãy thêm môn học đầu tiên vào Course Tracker hoặc tạo ghi chú mới để bắt đầu.',
+          'Hãy thêm môn học đầu tiên hoặc thêm lịch học vào TKB để đồng bộ tự động.',
           'dash-empty-add-course',
           '+ Thêm môn học đầu tiên'
         );
@@ -142,7 +143,6 @@ window.Bento = window.Bento || {};
       '</div>' +
 
       '<div class="bento-grid">' +
-        '<!-- Card 1: Semester Progress -->' +
         '<section class="bento-card span-4" style="--stagger:0;">' +
           '<div class="bento-card-header">' +
             '<h2 class="bento-card-title">Tiến độ học kỳ</h2>' +
@@ -156,7 +156,6 @@ window.Bento = window.Bento || {};
           '<p style="font-size:12px; color:var(--text-secondary); margin:12px 0 0;">Còn ' + tasks.length + ' nhiệm vụ chưa hoàn thành trong ngành này.</p>' +
         '</section>' +
 
-        '<!-- Card 2: Active Courses -->' +
         '<section class="bento-card span-8" style="--stagger:1;">' +
           '<div class="bento-card-header">' +
             '<h2 class="bento-card-title">Môn đang học</h2>' +
@@ -165,7 +164,6 @@ window.Bento = window.Bento || {};
           '<div class="dash-list">' + activeCoursesHtml + '</div>' +
         '</section>' +
 
-        '<!-- Card 3: Today Schedule -->' +
         '<section class="bento-card span-4" style="--stagger:2;">' +
           '<div class="bento-card-header">' +
             '<h2 class="bento-card-title">Lịch học hôm nay (' + dayNames[todayNum] + ')</h2>' +
@@ -174,7 +172,6 @@ window.Bento = window.Bento || {};
           '<div class="dash-list">' + todayClassesHtml + '</div>' +
         '</section>' +
 
-        '<!-- Card 4: Upcoming Deadlines -->' +
         '<section class="bento-card span-4" style="--stagger:3;">' +
           '<div class="bento-card-header">' +
             '<h2 class="bento-card-title">Deadline sắp tới</h2>' +
@@ -183,7 +180,6 @@ window.Bento = window.Bento || {};
           '<div class="dash-list">' + upcomingHtml + '</div>' +
         '</section>' +
 
-        '<!-- Card 5: Recent Notes -->' +
         '<section class="bento-card span-4" style="--stagger:4;">' +
           '<div class="bento-card-header">' +
             '<h2 class="bento-card-title">Ghi chú mở gần đây</h2>' +
@@ -232,7 +228,7 @@ window.Bento = window.Bento || {};
       var course = store.getCoursesForMajor(major.id).find(function (c) { return c.id === courseId; });
       store.createNote({
         courseId: courseId,
-        title: course ? (course.code + ' — ' + course.name) : (fallbackTitle || 'Ghi chú môn học')
+        title: course ? ((course.code ? course.code + ' — ' : '') + course.name) : (fallbackTitle || 'Ghi chú môn học')
       });
       return;
     }
@@ -240,7 +236,7 @@ window.Bento = window.Bento || {};
   }
 
   /* ========================================================================
-     2. COURSE TRACKER
+     2. MÔN HỌC (Courses - Sync center)
      ======================================================================== */
   function renderCourses(container) {
     var store = window.Bento.store;
@@ -248,16 +244,33 @@ window.Bento = window.Bento || {};
     var courses = store.getCoursesForMajor(major.id);
     var progress = store.getCourseProgress(major.id);
     var statuses = ['Chưa học', 'Đang học', 'Đã hoàn thành', 'Cần cải thiện'];
+    var dayShort = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 7: 'CN' };
 
     var rowsHtml = courses.length
       ? courses.map(function (c) {
           var opts = statuses.map(function (s) {
             return '<option value="' + s + '"' + (c.status === s ? ' selected' : '') + '>' + s + '</option>';
           }).join('');
+          var stats = store.getCourseStats(c.id);
+          var schSummary = stats.schedules.length
+            ? stats.schedules.map(function (s) {
+                var p = (s.startPeriod && s.endPeriod) ? ('T' + s.startPeriod + (s.endPeriod !== s.startPeriod ? '-' + s.endPeriod : '')) : s.startTime;
+                return (dayShort[s.day] || '') + ' (' + p + ')';
+              }).join(', ')
+            : 'Chưa xếp lịch';
+
           return '<tr>' +
             '<td><strong>' + store.escapeHtml(c.code || '—') + '</strong></td>' +
-            '<td><div style="font-weight:600;">' + store.escapeHtml(c.name) + '</div>' +
-              '<div style="font-size:12px; color:var(--text-secondary);">' + store.escapeHtml(c.semester) + '</div></td>' +
+            '<td>' +
+              '<div style="font-weight:600;">' + store.escapeHtml(c.name) + '</div>' +
+              '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">' +
+                store.escapeHtml(c.semester) + ' • ' + store.escapeHtml(schSummary) +
+              '</div>' +
+              '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">' +
+                '<button type="button" class="pill pill-todo" style="cursor:pointer; border:none;" data-jump-course-note="' + c.id + '">' + stats.notesCount + ' ghi chú</button>' +
+                '<button type="button" class="pill ' + (stats.pendingTasksCount ? 'pill-warn' : 'pill-todo') + '" style="cursor:pointer; border:none;" data-jump-course-tasks="' + c.id + '">' + stats.pendingTasksCount + ' nhiệm vụ</button>' +
+              '</div>' +
+            '</td>' +
             '<td>' + store.escapeHtml(c.credits) + ' TC</td>' +
             '<td><select class="course-status-select" data-course-status="' + c.id + '">' + opts + '</select></td>' +
             '<td><button type="button" class="grade-badge-btn" data-inline-grade="' + c.id + '" title="Nhấn để sửa nhanh điểm / ghi chú">' +
@@ -278,14 +291,14 @@ window.Bento = window.Bento || {};
     var bodyHtml = courses.length
       ? '<div class="course-table-wrap">' +
           '<table class="course-table">' +
-            '<thead><tr><th>Mã môn</th><th>Tên môn học & Học kỳ</th><th>Tín chỉ</th><th>Trạng thái</th><th>Điểm / Ghi chú</th><th></th></tr></thead>' +
+            '<thead><tr><th>Mã môn</th><th>Tên môn học & Liên kết live</th><th>Tín chỉ</th><th>Trạng thái</th><th>Điểm / Ghi chú</th><th></th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
         '</div>'
       : renderEmptyState(
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
           'Chưa có môn học nào',
-          'Thêm các môn học của ngành ' + major.name + ' để theo dõi tín chỉ và điểm số.',
+          'Thêm các môn học của ngành ' + major.name + ' hoặc thêm trực tiếp từ Lịch học để đồng bộ tự động.',
           'empty-add-course-btn',
           '+ Thêm môn học đầu tiên'
         );
@@ -294,7 +307,7 @@ window.Bento = window.Bento || {};
       '<div class="page-header">' +
         '<div>' +
           '<h1 class="page-title">Môn học</h1>' +
-          '<p class="page-subtitle">Theo dõi tiến độ môn học, số tín chỉ và kết quả theo từng học kỳ.</p>' +
+          '<p class="page-subtitle">Trung tâm dữ liệu: đồng bộ live với Lịch học, Ghi chú và Nhiệm vụ.</p>' +
         '</div>' +
         '<button id="add-course-btn" class="btn btn-primary" type="button">+ Thêm môn học</button>' +
       '</div>' +
@@ -328,6 +341,18 @@ window.Bento = window.Bento || {};
     container.querySelectorAll('[data-course-status]').forEach(function (sel) {
       sel.onchange = function () {
         store.updateCourseStatus(sel.getAttribute('data-course-status'), sel.value);
+      };
+    });
+    container.querySelectorAll('[data-jump-course-note]').forEach(function (btn) {
+      btn.onclick = function () {
+        openCourseNoteOrCreate(btn.getAttribute('data-jump-course-note'));
+      };
+    });
+    container.querySelectorAll('[data-jump-course-tasks]').forEach(function (btn) {
+      btn.onclick = function () {
+        taskCourseFilter = btn.getAttribute('data-jump-course-tasks');
+        taskCatFilter = 'all';
+        store.setView('tasks');
       };
     });
     container.querySelectorAll('[data-edit-course]').forEach(function (btn) {
@@ -376,14 +401,13 @@ window.Bento = window.Bento || {};
     });
     container.querySelectorAll('[data-del-course]').forEach(function (btn) {
       btn.onclick = function () {
-        store.deleteCourse(btn.getAttribute('data-del-course'));
-        store.showToast('Đã xóa môn học.');
+        window.Bento.app.openDeleteCourseModal(btn.getAttribute('data-del-course'));
       };
     });
   }
 
   /* ========================================================================
-     2B. THỜI KHÓA BIỂU (TKB)
+     2B. LỊCH HỌC (TKB)
      ======================================================================== */
   function renderSchedule(container) {
     var store = window.Bento.store;
@@ -457,6 +481,10 @@ window.Bento = window.Bento || {};
             '<div class="tkb-card-time">' + store.escapeHtml(periodLabel + (item.startTime || '') + '–' + (item.endTime || '')) + '</div>' +
             (item.room ? '<div class="tkb-card-room">' + store.escapeHtml(item.room) + '</div>' : '') +
             (item.note ? '<div class="tkb-card-note">' + store.escapeHtml(item.note) + '</div>' : '') +
+            '<div style="display:flex; gap:6px; margin-top:6px;">' +
+              '<button type="button" class="text-action-btn" style="font-size:10.5px; padding:0;" data-tkb-note="' + item.id + '">+ Note</button>' +
+              '<button type="button" class="text-action-btn" style="font-size:10.5px; padding:0;" data-tkb-task="' + item.id + '">+ Task</button>' +
+            '</div>' +
           '</div>';
         }).join('');
 
@@ -476,7 +504,7 @@ window.Bento = window.Bento || {};
       : renderEmptyState(
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/></svg>',
           'Chưa có lịch học nào',
-          'Thêm lịch học hàng tuần để theo dõi ca học và mở nhanh ghi chú của từng môn.',
+          'Thêm lịch học hàng tuần — hệ thống sẽ tự động đồng bộ sang mục Môn học, Ghi chú và Nhiệm vụ.',
           'empty-add-tkb-btn',
           '+ Thêm lịch học đầu tiên'
         );
@@ -485,7 +513,7 @@ window.Bento = window.Bento || {};
       '<div class="page-header">' +
         '<div>' +
           '<h1 class="page-title">Lịch học</h1>' +
-          '<p class="page-subtitle">Lịch học theo tuần — nhấn vào thẻ môn học để mở nhanh trang Ghi chú tương ứng.</p>' +
+          '<p class="page-subtitle">Lịch học theo tuần — tự đồng bộ sang Môn học, nhấn + Note / + Task ngay trên thẻ.</p>' +
         '</div>' +
         '<button id="add-schedule-btn" class="btn btn-primary" type="button">+ Thêm lịch học</button>' +
       '</div>' +
@@ -526,6 +554,27 @@ window.Bento = window.Bento || {};
         store.showToast('Đã xóa lịch học.');
       };
     });
+    container.querySelectorAll('[data-tkb-note]').forEach(function (btn) {
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        var sch = schedules.find(function (s) { return s.id === btn.getAttribute('data-tkb-note'); });
+        if (!sch) return;
+        var c = courses.find(function (item) { return item.id === sch.courseId; });
+        window.Bento.app.openNewNoteModal(sch.courseId || '');
+        setTimeout(function () {
+          var t = document.getElementById('nn-title');
+          if (t) t.value = (c ? c.name : (sch.customName || 'Buổi học')) + ' — ' + store.todayIso();
+        }, 30);
+      };
+    });
+    container.querySelectorAll('[data-tkb-task]').forEach(function (btn) {
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        var sch = schedules.find(function (s) { return s.id === btn.getAttribute('data-tkb-task'); });
+        if (!sch) return;
+        window.Bento.app.openAddTaskModal(sch.courseId || '');
+      };
+    });
     container.querySelectorAll('[data-tkb-open]').forEach(function (card) {
       card.onclick = function () {
         var sch = schedules.find(function (s) { return s.id === card.getAttribute('data-tkb-open'); });
@@ -536,7 +585,7 @@ window.Bento = window.Bento || {};
   }
 
   /* ========================================================================
-     3. UPCOMING TASKS
+     3. NHIỆM VỤ (Tasks)
      ======================================================================== */
   function renderTasks(container) {
     var store = window.Bento.store;
@@ -560,7 +609,7 @@ window.Bento = window.Bento || {};
     }).join('');
 
     var courseOpts = '<option value="all">Tất cả môn học</option>' + courses.map(function (c) {
-      return '<option value="' + c.id + '"' + (taskCourseFilter === c.id ? ' selected' : '') + '>' + store.escapeHtml(c.code + ' — ' + c.name) + '</option>';
+      return '<option value="' + c.id + '"' + (taskCourseFilter === c.id ? ' selected' : '') + '>' + store.escapeHtml((c.code ? c.code + ' — ' : '') + c.name) + '</option>';
     }).join('');
 
     var listHtml = filtered.length
@@ -573,7 +622,7 @@ window.Bento = window.Bento || {};
               '<div class="task-title">' + store.escapeHtml(t.title) + '</div>' +
               '<div class="task-meta">' +
                 '<span class="pill pill-todo">' + store.escapeHtml(t.category) + '</span>' +
-                (course ? '<span>' + store.escapeHtml(course.code + ' • ' + course.name) + '</span>' : '') +
+                (course ? '<span>' + store.escapeHtml((course.code ? course.code + ' • ' : '') + course.name) + '</span>' : '') +
                 '<span>Hạn: ' + store.escapeHtml(t.dueDate || '—') + '</span>' +
               '</div>' +
             '</div>' +
@@ -610,11 +659,11 @@ window.Bento = window.Bento || {};
 
     var emptyTaskBtn = document.getElementById('empty-add-task-btn');
     if (emptyTaskBtn) {
-      emptyTaskBtn.onclick = function () { window.Bento.app.openAddTaskModal(); };
+      emptyTaskBtn.onclick = function () { window.Bento.app.openAddTaskModal(taskCourseFilter === 'all' ? '' : taskCourseFilter); };
     }
 
     document.getElementById('add-task-btn').onclick = function () {
-      window.Bento.app.openAddTaskModal();
+      window.Bento.app.openAddTaskModal(taskCourseFilter === 'all' ? '' : taskCourseFilter);
     };
     document.getElementById('task-course-filter').onchange = function (e) {
       taskCourseFilter = e.target.value;
@@ -650,7 +699,7 @@ window.Bento = window.Bento || {};
   }
 
   /* ========================================================================
-     4. CASE STUDY LIBRARY
+     4. THƯ VIỆN (Case Studies)
      ======================================================================== */
   function renderCaseStudies(container) {
     var store = window.Bento.store;
@@ -752,7 +801,6 @@ window.Bento = window.Bento || {};
     if (!resultsEl) return;
 
     var items = [];
-    // Actions
     var actions = [
       { group: 'Lệnh nhanh', title: 'Tạo ghi chú mới', sub: 'Ghi chú', run: function () { window.Bento.app.openNewNoteModal(); } },
       { group: 'Lệnh nhanh', title: 'Chuyển Light / Dark Mode', sub: 'Giao diện', run: function () { store.setTheme(state.theme === 'dark' ? 'light' : 'dark'); } },
@@ -782,7 +830,7 @@ window.Bento = window.Bento || {};
       if (!q || (c.name + ' ' + c.code).toLowerCase().indexOf(q) !== -1) {
         items.push({
           group: 'Môn học',
-          title: c.code + ' — ' + c.name,
+          title: (c.code ? c.code + ' — ' : '') + c.name,
           sub: c.status,
           run: function () { store.setView('courses'); }
         });

@@ -58,13 +58,11 @@ window.Bento = window.Bento || {};
     var state = store.getState();
     var major = store.getActiveMajor();
 
-    // Major Dropdown Trigger (only emoji + full name, no dot+emoji clutter)
     var trigIcon = document.getElementById('major-trigger-icon');
     var trigName = document.getElementById('major-trigger-name');
     if (trigIcon) trigIcon.textContent = major.icon || '📚';
     if (trigName) trigName.textContent = major.name;
 
-    // Major Switcher list inside dropdown
     var majorEl = document.getElementById('major-switcher');
     majorEl.innerHTML = state.majors.map(function (m) {
       var active = m.id === major.id;
@@ -82,12 +80,10 @@ window.Bento = window.Bento || {};
       };
     });
 
-    // Nav active state
     document.querySelectorAll('.nav-item[data-view]').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-view') === state.activeView);
     });
 
-    // Pending tasks badge
     var pendingCount = store.getTasksForMajor(major.id).filter(function (t) { return !t.done; }).length;
     var badge = document.getElementById('sidebar-task-badge');
     if (badge) {
@@ -95,7 +91,6 @@ window.Bento = window.Bento || {};
       badge.textContent = String(pendingCount);
     }
 
-    // Courses in active major
     var courses = store.getCoursesForMajor(major.id);
     var cList = document.getElementById('sidebar-course-list');
     cList.innerHTML = courses.length
@@ -115,12 +110,11 @@ window.Bento = window.Bento || {};
           store.setActiveNote(note.id);
         } else {
           var c = courses.find(function (item) { return item.id === cid; });
-          store.createNote({ courseId: cid, title: c ? c.code + ' — Ghi chú bài giảng' : 'Ghi chú mới' });
+          store.createNote({ courseId: cid, title: c ? ((c.code ? c.code + ' — ' : '') + 'Ghi chú bài giảng') : 'Ghi chú mới' });
         }
       };
     });
 
-    // Topbar breadcrumbs
     var majorPill = document.getElementById('topbar-major-pill');
     var viewTitle = document.getElementById('topbar-view-title');
     if (majorPill) majorPill.textContent = major.icon + ' ' + major.name;
@@ -260,12 +254,50 @@ window.Bento = window.Bento || {};
         grade: document.getElementById('c-grade').value.trim() || '—'
       };
       if (existing) {
-        store.updateCourse(existing.id, payload, 'Đã lưu thay đổi môn ' + (code || name) + '.');
+        store.updateCourse(existing.id, payload, 'Đã lưu thay đổi & đồng bộ môn ' + (code || name) + '.');
       } else {
         store.addCourse(payload);
         store.showToast('Đã thêm môn ' + (code ? code + ' — ' : '') + name + '.');
       }
       closeModal();
+    };
+  }
+
+  function openDeleteCourseModal(courseId) {
+    var store = window.Bento.store;
+    var course = store.getState().courses.find(function (c) { return c.id === courseId; });
+    if (!course) return;
+    var stats = store.getCourseStats(courseId);
+
+    openModal(
+      '<div class="modal-header"><h3 class="modal-title">Xóa môn học?</h3><button type="button" class="icon-btn" id="modal-close-x">✕</button></div>' +
+      '<p style="font-size:13.5px; margin:0 0 12px;">Bạn sắp xóa môn <strong>' + store.escapeHtml((course.code ? course.code + ' — ' : '') + course.name) + '</strong>.</p>' +
+      '<div style="font-size:12.5px; color:var(--text-secondary); padding:10px 12px; border-radius:8px; background:var(--bg-main); border:1px solid var(--border); margin-bottom:14px;">' +
+        'Đang liên kết: <strong>' + stats.schedules.length + ' lịch học</strong> • <strong>' + stats.notesCount + ' ghi chú</strong> • <strong>' + stats.pendingTasksCount + ' nhiệm vụ chưa xong</strong>.<br/>' +
+        '<span style="font-size:11.5px;">Ghi chú và nhiệm vụ sẽ được giữ lại (chuyển sang "Không gắn môn học").</span>' +
+      '</div>' +
+      '<div class="modal-footer" style="justify-content:space-between;">' +
+        '<button type="button" class="btn btn-secondary" id="modal-cancel">Hủy</button>' +
+        '<div style="display:flex; gap:8px;">' +
+          (stats.schedules.length ? '<button type="button" class="btn btn-secondary" id="del-keep-sch">Chỉ xóa môn</button>' : '') +
+          '<button type="button" class="btn btn-primary" id="del-with-sch">Xóa môn' + (stats.schedules.length ? ' & Lịch học' : '') + '</button>' +
+        '</div>' +
+      '</div>'
+    );
+    document.getElementById('modal-close-x').onclick = closeModal;
+    document.getElementById('modal-cancel').onclick = closeModal;
+    var keepBtn = document.getElementById('del-keep-sch');
+    if (keepBtn) {
+      keepBtn.onclick = function () {
+        store.deleteCourse(courseId, false);
+        closeModal();
+        store.showToast('Đã xóa môn học (giữ lại lịch học).');
+      };
+    }
+    document.getElementById('del-with-sch').onclick = function () {
+      store.deleteCourse(courseId, true);
+      closeModal();
+      store.showToast('Đã xóa môn học & đồng bộ dữ liệu.');
     };
   }
 
@@ -376,7 +408,6 @@ window.Bento = window.Bento || {};
       }
     }
 
-    // Custom Dropdowns
     var courseOpts = courses.map(function (c) {
       return { value: c.id, label: (c.code ? c.code + ' — ' : '') + c.name };
     }).concat([{ value: '__custom__', label: '+ Tự nhập môn / lịch khác', accent: true }]);
@@ -425,7 +456,6 @@ window.Bento = window.Bento || {};
       }
     });
 
-    // Quick shift buttons
     document.querySelectorAll('#sch-shifts-row .shift-pill').forEach(function (btn) {
       btn.onclick = function () {
         isManualTime = false;
@@ -440,7 +470,6 @@ window.Bento = window.Bento || {};
       };
     });
 
-    // Manual time toggle
     document.getElementById('sch-manual-toggle').onchange = function (e) {
       isManualTime = e.target.checked;
       periodsRow.style.display = isManualTime ? 'none' : 'grid';
@@ -451,7 +480,6 @@ window.Bento = window.Bento || {};
     endInput.oninput = syncShiftPillsAndPreview;
     syncShiftPillsAndPreview();
 
-    // Portal quick paste parser
     var portalBox = document.getElementById('sch-portal-box');
     document.getElementById('sch-portal-toggle').onclick = function () {
       portalBox.hidden = !portalBox.hidden;
@@ -511,7 +539,7 @@ window.Bento = window.Bento || {};
       var isCustom = selectedCourseId === '__custom__';
       var payload = {
         courseId: isCustom ? '' : selectedCourseId,
-        customCode: isCustom ? (document.getElementById('sch-custom-code').value.trim() || 'LỊCH') : '',
+        customCode: isCustom ? document.getElementById('sch-custom-code').value.trim() : '',
         customName: isCustom ? (document.getElementById('sch-custom-name').value.trim() || 'Buổi học') : '',
         day: Number(selectedDay) || 1,
         manualTime: isManualTime,
@@ -524,20 +552,24 @@ window.Bento = window.Bento || {};
       };
       if (existing) {
         store.updateSchedule(existing.id, payload);
-        store.showToast('Đã cập nhật lịch học.');
+        store.showToast('Đã cập nhật & đồng bộ lịch học.');
       } else {
-        store.addSchedule(payload);
-        store.showToast('Đã thêm lịch học vào Lịch học.');
+        var res = store.addSchedule(payload);
+        var msg = res && res.syncedCourse
+          ? 'Đã thêm & đồng bộ môn "' + res.syncedCourse.name + '".'
+          : 'Đã thêm lịch học vào TKB.';
+        store.showToast(msg);
       }
       closeModal();
     };
   }
 
-  function openAddTaskModal() {
+  function openAddTaskModal(defaultCourseId) {
     var store = window.Bento.store;
     var courses = store.getCoursesForMajor(store.getActiveMajor().id);
     var cOpts = '<option value="">Chung (Không gắn môn)</option>' + courses.map(function (c) {
-      return '<option value="' + c.id + '">' + store.escapeHtml(c.code + ' — ' + c.name) + '</option>';
+      var sel = defaultCourseId && c.id === defaultCourseId ? ' selected' : '';
+      return '<option value="' + c.id + '"' + sel + '>' + store.escapeHtml((c.code ? c.code + ' — ' : '') + c.name) + '</option>';
     }).join('');
 
     openModal(
@@ -631,9 +663,6 @@ window.Bento = window.Bento || {};
     };
   }
 
-  /* ========================================================================
-     COMMAND PALETTE
-     ======================================================================== */
   function openCmdPalette() {
     var overlay = document.getElementById('cmd-overlay');
     var input = document.getElementById('cmd-input');
@@ -659,14 +688,10 @@ window.Bento = window.Bento || {};
     }, 120);
   }
 
-  /* ========================================================================
-     BOOTSTRAP
-     ======================================================================== */
   document.addEventListener('DOMContentLoaded', function () {
     var store = window.Bento.store;
     var state = store.getState();
 
-    // Auto-detect OS for Command Palette shortcut hint
     var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
     var isMac = /mac|iphone|ipad|ipod/i.test(plat);
     var lbl = document.getElementById('cmd-shortcut-label');
@@ -674,7 +699,6 @@ window.Bento = window.Bento || {};
 
     store.subscribe(renderAll);
 
-    // Major Dropdown toggle
     var majorTrigger = document.getElementById('major-dropdown-trigger');
     var majorMenu = document.getElementById('major-dropdown-menu');
     if (majorTrigger && majorMenu) {
@@ -691,7 +715,6 @@ window.Bento = window.Bento || {};
       }
     });
 
-    // Navigation
     document.querySelectorAll('.nav-item[data-view]').forEach(function (btn) {
       btn.onclick = function () {
         store.setView(btn.getAttribute('data-view'));
@@ -706,7 +729,6 @@ window.Bento = window.Bento || {};
     document.getElementById('sidebar-new-note-btn').onclick = function () { window.Bento.app.openNewNoteModal(); };
     document.getElementById('quick-new-note-btn').onclick = function () { window.Bento.app.openNewNoteModal(); };
 
-    // Export / Import JSON
     document.getElementById('export-json-btn').onclick = function () {
       var json = store.exportJson();
       var blob = new Blob([json], { type: 'application/json' });
@@ -758,7 +780,6 @@ window.Bento = window.Bento || {};
       store.notify('layout');
     };
 
-    // Command Palette
     document.getElementById('open-cmd-btn').onclick = openCmdPalette;
     document.getElementById('cmd-input').oninput = function (e) {
       window.Bento.views.renderCmdResults(e.target.value);
@@ -786,7 +807,6 @@ window.Bento = window.Bento || {};
     window.Bento.editor.initFloatingToolbar();
     renderAll('init');
 
-    // Auto-collapse sidebar on small screens initially
     if (window.innerWidth <= 860 && !state.leftCollapsed) {
       state.leftCollapsed = true;
       applyPanelLayout();
@@ -907,6 +927,7 @@ window.Bento = window.Bento || {};
     openAddMajorModal: openAddMajorModal,
     openNewNoteModal: openNewNoteModal,
     openCourseModal: openCourseModal,
+    openDeleteCourseModal: openDeleteCourseModal,
     openScheduleModal: openScheduleModal,
     openAddTaskModal: openAddTaskModal,
     openAddCaseStudyModal: openAddCaseStudyModal,
