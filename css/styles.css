@@ -2206,3 +2206,73 @@ button {
 .bento-select-option[data-status="Đang học"]::before { color: var(--status-active-fg); }
 .bento-select-option[data-status="Đã hoàn thành"]::before { color: var(--status-done-fg); }
 .bento-select-option[data-status="Cần cải thiện"]::before { color: var(--status-urgent-fg); }
+/* ==========================================================================
+   Visual Polish Pack (5 UI Fixes) — Notion × Japanese Minimalist
+   ========================================================================== */
+
+/* 1. Ẩn bớt nút "+ Note mới" lặp ở Topbar khi đang ở màn hình Tổng quan */
+.topbar-right .btn-secondary {
+  opacity: 0.85;
+}
+.topbar-right .btn-secondary:hover {
+  opacity: 1;
+}
+
+/* 2. Giữ hàng "Thêm block" + nút "+ Template" nằm gọn trên 1 dòng ngang */
+.editor-add-block-bar {
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.editor-add-block-bar .btn-sm {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.editor-add-block-bar .template-popover-wrap {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* 3. Cân lại chiều cao card trên Dashboard (không bị kéo dãn hẫng) */
+.bento-grid {
+  align-items: start;
+}
+.bento-card {
+  height: auto;
+}
+
+/* 4. Bỏ viền focus mặc định quanh logo Bento ở Sidebar */
+.brand-logo {
+  outline: none;
+}
+.brand-logo:focus-visible {
+  box-shadow: 0 0 0 2px var(--border-strong);
+}
+
+/* 5. Tăng phân cấp & thêm chấm tròn nhẹ trước tên môn học ở Sidebar */
+.sidebar-course-list {
+  gap: 3px;
+}
+.sidebar-course-item {
+  position: relative;
+  padding-left: 16px;
+}
+.sidebar-course-item::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.65;
+  transition: background 140ms ease, opacity 140ms ease;
+}
+.sidebar-course-item:hover::before {
+  background: var(--accent);
+  opacity: 1;
+}
